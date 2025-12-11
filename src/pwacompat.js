@@ -94,13 +94,17 @@ function unused() {
     }
 
     const hrefFactory = buildHrefFactory([manifestHref, location]);
-    const storedResponse = store('manifest');
+    // check for previously stored manifest for this start_url
+    // fallback to root manifest
+    const storedResponse = store(`manifest_${window.location.pathname}`) || store('manifest_/');
+
     if (storedResponse) {
       try {
         const data = /** @type {!Object<string, *>} */ (JSON.parse(storedResponse));
         process(data, hrefFactory);
       } catch (err) {
         console.warn('PWACompat error', err);
+        console.log('PWACompat: JSON.parse(storedResponse)', storedResponse);
       }
       return;
     }
@@ -114,11 +118,14 @@ function unused() {
     // this is IE10+
     xhr.onload = () => {
       try {
+        // const data = /** @type {!Object<string, *>} */ (xhr.responseText && JSON.parse(xhr.responseText) || {});
         const data = /** @type {!Object<string, *>} */ (JSON.parse(xhr.responseText));
-        store('manifest', xhr.responseText);
+        const startURL = data?.start_url || '/';
+        store(`manifest_${startURL}`, xhr.responseText);
         process(data, hrefFactory);
       } catch (err) {
         console.warn('PWACompat error', err);
+        console.log('PWACompat: JSON.parse(xhr.responseText)', xhr.responseText);
       }
     };
     xhr.send(null);
